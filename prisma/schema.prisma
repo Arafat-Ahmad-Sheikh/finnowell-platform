@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  BUSINESS
+  ADMIN
+}
+
+enum BusinessType {
+  PROPRIETORSHIP
+  PARTNERSHIP
+  LLP
+  PRIVATE_LIMITED
+  PUBLIC_LIMITED
+}
+
+enum LoanStatus {
+  PENDING
+  UNDER_REVIEW
+  NEEDS_DOCUMENTS
+  APPROVED
+  REJECTED
+}
+
+enum LoanPurpose {
+  WORKING_CAPITAL
+  EQUIPMENT
+  EXPANSION
+  INVENTORY
+  OTHER
+}
+
+enum DocumentType {
+  GST_CERTIFICATE
+  PAN_CARD
+  BANK_STATEMENT
+  ITR
+  OTHER
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(BUSINESS)
+  business  Business?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Business {
+  id             String           @id @default(cuid())
+  userId         String           @unique
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyName    String
+  gstNumber      String
+  panNumber      String
+  businessType   BusinessType
+  annualTurnover Float
+  addressLine    String
+  city           String
+  state          String
+  pincode        String
+  contactPhone   String
+  loans          LoanApplication[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+}
+
+model LoanApplication {
+  id            String      @id @default(cuid())
+  businessId    String
+  business      Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  amount        Float
+  tenureMonths  Int
+  purpose       LoanPurpose
+  notes         String?
+  status        LoanStatus  @default(PENDING)
+  adminNote     String?
+  documents     Document[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model Document {
+  id            String          @id @default(cuid())
+  loanId        String
+  loan          LoanApplication @relation(fields: [loanId], references: [id], onDelete: Cascade)
+  type          DocumentType
+  url           String
+  publicId      String
+  fileName      String
+  bytes         Int
+  format        String
+  uploadedAt    DateTime        @default(now())
+}
